@@ -82,6 +82,7 @@ describe('/daily-coding-challenge', () => {
   });
   afterEach(() => {
     vi.useRealTimers();
+    vi.restoreAllMocks();
   });
 
   describe('GET /daily-coding-challenge/date/:date', () => {
@@ -185,6 +186,27 @@ describe('/daily-coding-challenge', () => {
       expect(res.body).toMatchObject({
         ...todaysChallenge,
         date: todaysChallenge.date.toISOString()
+      });
+    });
+
+    it('should return 500 when retrieving today challenge fails', async () => {
+      vi.spyOn(
+        fastifyTestInstance.prisma,
+        'dailyCodingChallenges',
+        'get'
+      ).mockReturnValue({
+        ...fastifyTestInstance.prisma.dailyCodingChallenges,
+        findFirst: vi.fn().mockRejectedValueOnce(new Error('Database error'))
+      });
+
+      const res = await superRequest('/daily-coding-challenge/today', {
+        method: 'GET'
+      }).send({});
+
+      expect(res.status).toBe(500);
+      expect(res.body).toEqual({
+        type: 'error',
+        message: 'Internal server error.'
       });
     });
 

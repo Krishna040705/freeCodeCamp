@@ -1,6 +1,7 @@
 import { type FastifyPluginCallbackTypebox } from '@fastify/type-provider-typebox';
 
 import * as schemas from '../schemas/index.js';
+import { sendInternalServerError } from '../utils/error-handling.js';
 import {
   getNowUsCentral,
   getUtcMidnight,
@@ -65,10 +66,12 @@ export const dailyCodingChallengeRoutes: FastifyPluginCallbackTypebox = (
           date: challenge.date.toISOString()
         });
       } catch (error) {
-        logger.error(error, 'Failed to get daily coding challenge.');
-        await reply
-          .status(500)
-          .send({ type: 'error', message: 'Internal server error.' });
+        return sendInternalServerError({
+          error,
+          logMessage: 'Failed to get daily coding challenge.',
+          logger,
+          reply
+        });
       }
     }
   );
@@ -104,10 +107,12 @@ export const dailyCodingChallengeRoutes: FastifyPluginCallbackTypebox = (
           date: todaysChallenge.date.toISOString()
         });
       } catch (error) {
-        logger.error(error, "Failed to get today's daily coding challenge.");
-        await reply
-          .status(500)
-          .send({ type: 'error', message: 'Internal server error.' });
+        return sendInternalServerError({
+          error,
+          logMessage: "Failed to get today's daily coding challenge.",
+          logger,
+          reply
+        });
       }
     }
   );
@@ -178,10 +183,12 @@ export const dailyCodingChallengeRoutes: FastifyPluginCallbackTypebox = (
 
         return reply.send(response);
       } catch (error) {
-        logger.error(error, 'Failed to get monthly daily coding challenges.');
-        await reply
-          .status(500)
-          .send({ type: 'error', message: 'Internal server error.' });
+        return sendInternalServerError({
+          error,
+          logMessage: 'Failed to get monthly daily coding challenges.',
+          logger,
+          reply
+        });
       }
     }
   );
@@ -231,10 +238,12 @@ export const dailyCodingChallengeRoutes: FastifyPluginCallbackTypebox = (
 
         return reply.send(response);
       } catch (error) {
-        logger.error(error, 'Failed to get all daily coding challenges.');
-        await reply
-          .status(500)
-          .send({ type: 'error', message: 'Internal server error.' });
+        return sendInternalServerError({
+          error,
+          logMessage: 'Failed to get all daily coding challenges.',
+          logger,
+          reply
+        });
       }
     }
   );
@@ -268,10 +277,12 @@ export const dailyCodingChallengeRoutes: FastifyPluginCallbackTypebox = (
 
         return reply.send({ date: newestChallenge.date.toISOString() });
       } catch (error) {
-        logger.error(error, 'Failed to get newest daily coding challenge.');
-        await reply
-          .status(500)
-          .send({ type: 'error', message: 'Internal server error.' });
+        return sendInternalServerError({
+          error,
+          logMessage: 'Failed to get newest daily coding challenge.',
+          logger,
+          reply
+        });
       }
     }
   );
