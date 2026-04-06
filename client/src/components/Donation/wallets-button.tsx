@@ -2,8 +2,12 @@ import {
   PaymentRequestButtonElement,
   ElementsConsumer
 } from '@stripe/react-stripe-js';
-import type { PaymentRequest, Stripe } from '@stripe/stripe-js';
-import React, { useState, useEffect, useCallback } from 'react';
+import type {
+  PaymentRequest,
+  PaymentRequestPaymentMethodEvent,
+  Stripe
+} from '@stripe/stripe-js';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { LocalStorageThemes } from '../../redux/types';
@@ -40,6 +44,7 @@ const WalletsButton = ({
   const [paymentRequest, setPaymentRequest] = useState<PaymentRequest | null>(
     null
   );
+  const initialTotal = useRef({ label, amount });
   const { t } = useTranslation();
 
   const displayError = useCallback(
@@ -55,6 +60,8 @@ const WalletsButton = ({
   );
 
   useEffect(() => {
+    setPaymentRequest(null);
+
     if (!stripe) {
       return;
     }
@@ -62,13 +69,33 @@ const WalletsButton = ({
     const pr = stripe.paymentRequest({
       country: 'US',
       currency: 'usd',
-      total: { label, amount },
+      total: initialTotal.current,
       requestPayerName: true,
       requestPayerEmail: true,
       disableWallets: ['browserCard']
     });
 
-    pr.on('paymentmethod', async event => {
+    let isCancelled = false;
+
+    void pr.canMakePayment().then(result => {
+      if (result && !isCancelled) {
+        setPaymentRequest(pr);
+      }
+    });
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [stripe]);
+
+  useEffect(() => {
+    if (!paymentRequest || !stripe) {
+      return;
+    }
+
+    const handlePaymentMethod = async (
+      event: PaymentRequestPaymentMethodEvent
+    ) => {
       const {
         payerEmail,
         payerName,
@@ -116,25 +143,27 @@ const WalletsButton = ({
           });
         }
       }
-    });
+    };
 
-    void pr.canMakePayment().then(result => {
-      if (result) setPaymentRequest(pr);
-    });
+    paymentRequest.on('paymentmethod', handlePaymentMethod);
 
     return () => {
-      setPaymentRequest(null);
+      paymentRequest.off('paymentmethod', handlePaymentMethod);
     };
-  }, [
-    label,
-    amount,
-    stripe,
-    postPayment,
-    handlePaymentButtonLoad,
-    duration,
-    displayError,
-    t
-  ]);
+  }, [amount, displayError, duration, paymentRequest, postPayment, stripe, t]);
+
+  useEffect(() => {
+    if (!paymentRequest) {
+      return;
+    }
+
+    paymentRequest.update({
+      total: {
+        label,
+        amount
+      }
+    });
+  }, [amount, label, paymentRequest]);
 
   return (
     <form className='wallets-form'>
